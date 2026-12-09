@@ -920,7 +920,7 @@
               <span>Calories</span>
               <span>kcal</span>
             </label>
-            <input id="daily-kcal" class="metric-input" type="number" inputmode="numeric" enterkeyhint="done" min="0" max="25000" placeholder="0" />
+            <input id="daily-kcal" class="metric-input" type="text" inputmode="numeric" enterkeyhint="done" placeholder="0" />
           </div>
 
           <div class="metric-field">
@@ -928,7 +928,7 @@
               <span>Weight</span>
               <span>kg</span>
             </label>
-            <input id="daily-kg" class="metric-input" type="number" inputmode="decimal" enterkeyhint="done" step="0.1" min="20" max="400" placeholder="0.0" />
+            <input id="daily-kg" class="metric-input" type="text" inputmode="decimal" enterkeyhint="done" placeholder="0.0" />
           </div>
         </div>
 
@@ -1273,6 +1273,7 @@
       // Priority 1: Dismiss active soft keyboard without closing app or navigating away
       const active = document.activeElement;
       if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) {
+        setOtherInputsIsolated(active, false);
         active.blur();
         pushNavGuard("keyboard-dismissed");
         return;
@@ -1322,7 +1323,7 @@
       handleBackAction();
     }, false);
 
-   /* ==========================================================================
+    /* ==========================================================================
        6. UNIFIED INPUT "OK / DONE" KEYBOARD HANDLER (ISOLATES FIELD ON FOCUS)
        ========================================================================== */
     function setOtherInputsIsolated(activeInput, isolate) {
@@ -1345,7 +1346,6 @@
 
       inputEl.addEventListener("focus", () => {
         pushNavGuard("input-focus");
-        // Disable all other inputs so Android/iOS keyboard sees only 1 field and shows OK/Done instead of Next
         setOtherInputsIsolated(inputEl, true);
       });
 
@@ -1368,7 +1368,6 @@
       });
 
       inputEl.addEventListener("input", () => {
-        // Strip non-numeric characters if using decimal/numeric inputmode
         const mode = inputEl.getAttribute("inputmode");
         if (mode === "numeric") {
           inputEl.value = inputEl.value.replace(/[^0-9]/g, "");
@@ -1610,7 +1609,6 @@
           }
           ctx.stroke();
         } else if (points.length === 1) {
-          // Subtle horizontal reference guide when plotting the very first entry
           ctx.save();
           ctx.setLineDash([4, 4]);
           ctx.lineWidth = 1.2;
@@ -1622,7 +1620,6 @@
           ctx.restore();
         }
 
-        // Data points & explicit value readout on latest/single point
         points.forEach((pt, idx) => {
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, points.length === 1 ? 5.5 : 4, 0, Math.PI * 2);
@@ -1934,14 +1931,13 @@
           const inputsWrap = document.createElement("div");
           inputsWrap.className = "ex-inputs";
 
-          // Weight (kg) Input with OK/Done keyboard close
+          // Weight (kg) Input with isolated OK/Done keyboard close
           const kgBox = document.createElement("div");
           kgBox.className = "num-box";
           const kgInput = document.createElement("input");
-          kgInput.type = "number";
+          kgInput.type = "text";
           kgInput.inputMode = "decimal";
           kgInput.enterKeyHint = "done";
-          kgInput.step = "0.5";
           kgInput.placeholder = "0";
           kgInput.value = ex.kg;
           kgInput.setAttribute("aria-label", `${ex.name} weight in kg`);
@@ -1954,11 +1950,11 @@
           kgBox.appendChild(kgInput);
           kgBox.appendChild(kgLbl);
 
-          // Reps Input with OK/Done keyboard close
+          // Reps Input with isolated OK/Done keyboard close
           const repsBox = document.createElement("div");
           repsBox.className = "num-box";
           const repsInput = document.createElement("input");
-          repsInput.type = "number";
+          repsInput.type = "text";
           repsInput.inputMode = "numeric";
           repsInput.enterKeyHint = "done";
           repsInput.placeholder = "0";
@@ -2101,6 +2097,7 @@
             { id: "ex_" + Date.now(), name: "Primary Lift", kg: "", reps: "", done: false }
           ]
         });
+        setOtherInputsIsolated(addPageTitleInput, false);
         addPageTitleInput.value = "";
         addPageTitleInput.blur();
         saveAppState();
@@ -2163,6 +2160,7 @@
           reps: "",
           done: false
         });
+        setOtherInputsIsolated(newExInput, false);
         newExInput.value = "";
         newExInput.blur();
         saveAppState();
