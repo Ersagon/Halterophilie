@@ -1,3 +1,12 @@
+**Yes**, both the **Calories (kcal)** and **Weight (kg)** boxes automatically reset to empty (`""`) at **2:00 AM local time** every day, while saving the previous day's numbers to your chart history first.
+
+However, there is one edge case in the existing code: if you happen to leave your cursor actively focused inside the `kcal` or `kg` box across 2:00 AM, `document.activeElement !== kcalInput` prevents it from clearing while focused. I've removed that block so it resets cleanly at 2:00 AM even if the app was left open.
+
+To make every cell **select all existing text** the moment you tap/click it (so typing immediately replaces the number), I added `inputEl.select()` inside `bindDoneInputBehavior` with a `setTimeout(..., 0)` + `mouseup` safeguard (which prevents mobile Chrome/Safari from clearing the selection right after your finger lifts).
+
+Here is the complete updated HTML file ready to copy and paste:
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1324,7 +1333,7 @@
     }, false);
 
     /* ==========================================================================
-       6. UNIFIED INPUT "OK / DONE" KEYBOARD HANDLER (ISOLATES FIELD ON FOCUS)
+       6. UNIFIED INPUT "OK / DONE" + AUTO-SELECT ALL KEYBOARD HANDLER
        ========================================================================== */
     function setOtherInputsIsolated(activeInput, isolate) {
       document.querySelectorAll("input, select, textarea").forEach((el) => {
@@ -1344,9 +1353,31 @@
     function bindDoneInputBehavior(inputEl, onCommit) {
       inputEl.setAttribute("enterkeyhint", "done");
 
+      // Prevent mouseup/touchend from deselecting text right after focus selects all
+      inputEl.addEventListener("mouseup", (e) => {
+        if (document.activeElement === inputEl && inputEl.selectionStart === inputEl.selectionEnd) {
+          e.preventDefault();
+          inputEl.select();
+        }
+      });
+
       inputEl.addEventListener("focus", () => {
         pushNavGuard("input-focus");
         setOtherInputsIsolated(inputEl, true);
+
+        // Select all text immediately so typing clears/replaces everything inside
+        if (inputEl.value.length > 0) {
+          inputEl.select();
+          setTimeout(() => {
+            if (document.activeElement === inputEl) {
+              try {
+                inputEl.setSelectionRange(0, inputEl.value.length);
+              } catch (err) {
+                inputEl.select();
+              }
+            }
+          }, 10);
+        }
       });
 
       const commitAndDismiss = (e) => {
@@ -1437,6 +1468,8 @@
     function syncGymDayRollover() {
       const todayKey = getGymDayKey();
       let current = null;
+      let rolledOver = false;
+
       try {
         const raw = localStorage.getItem(BIO_CURRENT_KEY);
         if (raw) current = JSON.parse(raw);
@@ -1461,6 +1494,7 @@
         }
         current = { day: todayKey, kcal: "", kg: "" };
         localStorage.setItem(BIO_CURRENT_KEY, JSON.stringify(current));
+        rolledOver = true;
       }
 
       const dayBadge = document.getElementById("gym-day-label");
@@ -1468,8 +1502,12 @@
       const kgInput = document.getElementById("daily-kg");
 
       if (dayBadge) dayBadge.textContent = todayKey;
-      if (kcalInput && document.activeElement !== kcalInput) kcalInput.value = current.kcal;
-      if (kgInput && document.activeElement !== kgInput) kgInput.value = current.kg;
+      if (kcalInput && (rolledOver || document.activeElement !== kcalInput)) {
+        kcalInput.value = current.kcal;
+      }
+      if (kgInput && (rolledOver || document.activeElement !== kgInput)) {
+        kgInput.value = current.kg;
+      }
 
       updateTodayBioPill(current.kcal, current.kg);
       renderBioChart();
@@ -1931,7 +1969,7 @@
           const inputsWrap = document.createElement("div");
           inputsWrap.className = "ex-inputs";
 
-          // Weight (kg) Input with isolated OK/Done keyboard close
+          // Weight (kg) Input with isolated OK/Done & auto-select all
           const kgBox = document.createElement("div");
           kgBox.className = "num-box";
           const kgInput = document.createElement("input");
@@ -1950,7 +1988,7 @@
           kgBox.appendChild(kgInput);
           kgBox.appendChild(kgLbl);
 
-          // Reps Input with isolated OK/Done keyboard close
+          // Reps Input with isolated OK/Done & auto-select all
           const repsBox = document.createElement("div");
           repsBox.className = "num-box";
           const repsInput = document.createElement("input");
@@ -2125,7 +2163,7 @@
         renderHomeView();
       });
 
-      // Daily Bio-Log Inputs (kcal & kg) with OK/Done keyboard dismissal
+      // Daily Bio-Log Inputs (kcal & kg) with OK/Done keyboard dismissal & auto-select all
       const dailyKcalInput = document.getElementById("daily-kcal");
       const dailyKgInput = document.getElementById("daily-kg");
       bindDoneInputBehavior(dailyKcalInput, handleBioInputChange);
@@ -2237,3 +2275,5 @@
   </script>
 </body>
 </html>
+
+```
