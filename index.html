@@ -1270,7 +1270,6 @@
     }
 
     function handleBackAction() {
-      // Priority 1: Dismiss active soft keyboard without closing app or navigating away
       const active = document.activeElement;
       if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) {
         setOtherInputsIsolated(active, false);
@@ -1279,7 +1278,6 @@
         return;
       }
 
-      // Priority 2: Close confirmation modal if open
       const modal = document.getElementById("retro-modal");
       if (modal && modal.classList.contains("open")) {
         modal.classList.remove("open");
@@ -1292,7 +1290,6 @@
         return;
       }
 
-      // Priority 3: Exit Edit Mode if currently active
       if (editMode) {
         editMode = false;
         updateHeaderUI();
@@ -1302,14 +1299,12 @@
         return;
       }
 
-      // Priority 4: Return from workout page to Home
       if (currentView !== "home") {
         navigateTo("home", true, false);
         pushNavGuard("home-sentinel");
         return;
       }
 
-      // Priority 5: Keep sentinel state on Home so hardware back doesn't accidentally kill the app
       pushNavGuard("home-sentinel");
     }
 
@@ -1317,7 +1312,6 @@
       handleBackAction();
     });
 
-    // Native Android Cordova / Capacitor WebView hardware backbutton event
     document.addEventListener("backbutton", (e) => {
       e.preventDefault();
       handleBackAction();
@@ -1344,7 +1338,6 @@
     function bindDoneInputBehavior(inputEl, onCommit) {
       inputEl.setAttribute("enterkeyhint", "done");
 
-      // Prevent mouseup/touchend from deselecting text right after focus selects all
       inputEl.addEventListener("mouseup", (e) => {
         if (document.activeElement === inputEl && inputEl.selectionStart === inputEl.selectionEnd) {
           e.preventDefault();
@@ -1356,7 +1349,6 @@
         pushNavGuard("input-focus");
         setOtherInputsIsolated(inputEl, true);
 
-        // Select all text immediately so typing clears/replaces everything inside
         if (inputEl.value.length > 0) {
           inputEl.select();
           setTimeout(() => {
@@ -1588,7 +1580,6 @@
       const maxKg = kgVals.length ? Math.max(...kgVals) + 1.5 : 90;
       const spanKg = Math.max(1, maxKg - minKg);
 
-      // Left Y-Axis Labels (kcal - Orange)
       ctx.font = "600 9px 'JetBrains Mono', monospace";
       ctx.textAlign = "right";
       ctx.fillStyle = "#fb923c";
@@ -1597,7 +1588,6 @@
         ctx.fillText(Math.round(minKcal), padL - 6, padT + plotH);
       }
 
-      // Right Y-Axis Labels (kg - Cyan)
       ctx.textAlign = "left";
       ctx.fillStyle = "#22d3ee";
       if (kgVals.length) {
@@ -1608,7 +1598,6 @@
       const count = hist.length;
       const getX = (i) => (count === 1 ? padL + plotW / 2 : padL + (plotW * i) / (count - 1));
 
-      // X-Axis Date Labels
       ctx.fillStyle = "#94a3b8";
       ctx.textAlign = "center";
       hist.forEach((item, i) => {
@@ -1960,7 +1949,6 @@
           const inputsWrap = document.createElement("div");
           inputsWrap.className = "ex-inputs";
 
-          // Weight (kg) Input with isolated OK/Done & auto-select all
           const kgBox = document.createElement("div");
           kgBox.className = "num-box";
           const kgInput = document.createElement("input");
@@ -1979,7 +1967,6 @@
           kgBox.appendChild(kgInput);
           kgBox.appendChild(kgLbl);
 
-          // Reps Input with isolated OK/Done & auto-select all
           const repsBox = document.createElement("div");
           repsBox.className = "num-box";
           const repsInput = document.createElement("input");
@@ -2093,7 +2080,6 @@
        12. EVENT LISTENERS & INITIALIZATION
        ========================================================================== */
     function bindEvents() {
-      // Top-Right Edit Toggle Button
       document.getElementById("edit-toggle-btn").addEventListener("click", () => {
         editMode = !editMode;
         if (editMode) pushNavGuard("edit-open");
@@ -2102,12 +2088,10 @@
         else renderWorkoutView();
       });
 
-      // Back to Home Button
       document.getElementById("back-btn").addEventListener("click", () => {
         navigateTo("home", true, false);
       });
 
-      // Add New Workout Page (Home Edit Mode)
       const addPageTitleInput = document.getElementById("new-page-title");
       const addPageHandler = () => {
         const themeSelect = document.getElementById("new-page-theme");
@@ -2136,7 +2120,6 @@
       document.getElementById("add-page-btn").addEventListener("click", addPageHandler);
       bindDoneInputBehavior(addPageTitleInput, null);
 
-      // Home GIF Upload & Reset
       document.getElementById("home-gif-input").addEventListener("change", async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -2154,13 +2137,11 @@
         renderHomeView();
       });
 
-      // Daily Bio-Log Inputs (kcal & kg) with OK/Done keyboard dismissal & auto-select all
       const dailyKcalInput = document.getElementById("daily-kcal");
       const dailyKgInput = document.getElementById("daily-kg");
       bindDoneInputBehavior(dailyKcalInput, handleBioInputChange);
       bindDoneInputBehavior(dailyKgInput, handleBioInputChange);
 
-      // Theme Swatch Selection (Workout Edit Mode)
       document.querySelectorAll("#theme-swatches .swatch-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const page = appState.pages.find((p) => p.id === currentView);
@@ -2172,7 +2153,6 @@
         });
       });
 
-      // Add Exercise (Workout Edit Mode)
       const newExInput = document.getElementById("new-ex-name");
       const addExerciseHandler = () => {
         const page = appState.pages.find((p) => p.id === currentView);
@@ -2200,7 +2180,6 @@
       document.getElementById("add-ex-btn").addEventListener("click", addExerciseHandler);
       bindDoneInputBehavior(newExInput, null);
 
-      // Workout Page GIF Upload, Reset, Hide
       document.getElementById("page-gif-input").addEventListener("change", async (e) => {
         const page = appState.pages.find((p) => p.id === currentView);
         const file = e.target.files && e.target.files[0];
@@ -2229,7 +2208,6 @@
         renderWorkoutView();
       });
 
-      // Workout Finished Button (Removes strikethroughs ONLY; keeps weights and reps intact)
       document.getElementById("finish-workout-btn").addEventListener("click", () => {
         const page = appState.pages.find((p) => p.id === currentView);
         if (!page) return;
@@ -2240,7 +2218,6 @@
         renderWorkoutView();
       });
 
-      // Resize listener for responsive canvas chart
       window.addEventListener("resize", () => {
         if (currentView === "home") renderBioChart();
       });
@@ -2250,7 +2227,6 @@
       loadAppState();
       bindEvents();
 
-      // Establish initial history sentinel so Android back button never exits immediately
       try {
         history.replaceState({ guard: "root" }, "");
         pushNavGuard("home-sentinel");
@@ -2258,7 +2234,6 @@
 
       navigateTo("home", true, false);
 
-      // Periodically check every 30s if clock has crossed 2:00 AM local time
       setInterval(() => {
         syncGymDayRollover();
       }, 30000);
